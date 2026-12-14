@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dörtlü Love</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #08080d;
+      color: #f8fafc;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Fotoğraftaki Yüzen Kapsül Navigasyon Çubuğu */
+    .floating-pill-nav {
+      background: linear-gradient(180deg, #16161e 0%, #101016 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.06);
+      border-radius: 9999px;
+    }
+
+    /* Ortadaki Büyük Neon Halka Logo */
+    .center-orb-btn {
+      background: radial-gradient(circle at 30% 25%, #24141c 0%, #120d13 70%, #0a080c 100%);
+      border: 2.5px solid #f43f5e;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.45), inset 0 0 14px rgba(244, 63, 94, 0.25);
+    }
+
+    /* Baloncuk Açılma Animasyonu */
+    .bubble-item {
+      transition: all 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Ambilight TV */
+    .ambilight-glow {
+      box-shadow: 0 0 40px -6px rgba(244, 63, 94, 0.35), 0 0 70px -15px rgba(139, 92, 246, 0.25);
+    }
+
+    /* Yer Yastığı */
+    .floor-pillow {
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.11), rgba(255,255,255,0.02));
+      box-shadow: inset 0 2px 5px rgba(255,255,255,0.14), 0 6px 14px rgba(0,0,0,0.6);
+      border-radius: 20px 20px 26px 26px;
+    }
+
+    /* Dürtme Ekran Titreme Efekti */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+    .shake-active {
+      animation: screenShake 0.45s ease-in-out 2;
+    }
+
+    /* Uçan Emoji */
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 1; }
+      50% { transform: translateY(-95px) scale(1.25); opacity: 0.95; }
+      100% { transform: translateY(-195px) scale(0.9); opacity: 0; }
+    }
+    .floating-emoji {
+      position: absolute;
+      bottom: 65px;
+      animation: floatUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body id="appRoot" class="flex flex-col h-[100dvh] w-full max-w-md mx-auto bg-[#08080d] relative border-x border-white/5 select-none">
+
+  <!-- 1. GİZLİ ODA PIN ŞİFRESİ EKRANI -->
+  <div id="pinLockModal" class="fixed inset-0 z-[60] bg-[#08080d]/98 backdrop-blur-2xl flex flex-col items-center justify-center p-6">
+    <div class="w-16 h-16 rounded-full center-orb-btn flex items-center justify-center mb-4">
+      <i data-lucide="lock" class="w-7 h-7 text-rose-500"></i>
+    </div>
+    <h1 class="text-xl font-extrabold text-white">Dörtlü Love • Özel Oda</h1>
+    <p class="text-xs text-slate-400 mt-1 mb-5">4 haneli oda şifresini girin (Varsayılan: <span class="text-rose-400 font-mono">1453</span>)</p>
+
+    <input id="pinInputField" type="password" maxlength="4" inputmode="numeric" placeholder="••••" class="w-44 text-center tracking-[0.6em] text-2xl font-extrabold bg-white/5 border border-white/15 rounded-2xl py-3 text-white focus:outline-none focus:border-rose-500 mb-4" />
+
+    <button onclick="verifyRoomPin()" class="w-44 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 font-bold text-xs text-white shadow-lg shadow-rose-500/25 active:scale-95 transition">
+      Odaya Gir
+    </button>
+    <p id="pinErrorMsg" class="text-[11px] text-rose-400 mt-2.5 hidden">Hatalı şifre kanka, tekrar dene!</p>
+  </div>
+
+  <!-- 2. KULLANICI SEÇİM EKRANI -->
+  <div id="identityModal" class="hidden fixed inset-0 z-50 bg-[#08080d]/95 backdrop-blur-xl flex flex-col justify-center p-6">
+    <div class="text-center mb-6">
+      <h2 class="text-xl font-extrabold text-white">Kim Olarak Bağlanıyorsun?</h2>
+      <p class="text-xs text-slate-400 mt-1">Kendi profilini seç, diğer 3 kişi kendi telefonundan seçsin</p>
+    </div>
+    <div id="identityList" class="grid grid-cols-2 gap-3"></div>
+  </div>
+
+  <!-- DÜRTME BİLDİRİM BANNERI -->
+  <div id="nudgeToast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-rose-600 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 animate-bounce">
+    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+    <span id="nudgeToastText">Biri seni dürttü!</span>
+  </div>
+
+  <!-- ÜST BAR -->
+  <header class="shrink-0 h-12 px-4 flex items-center justify-between border-b border-white/5 bg-[#0c0c12]/90 backdrop-blur-md z-20">
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]"></span>
+      <span class="font-extrabold text-sm tracking-tight text-white">DÖRTLÜ LOVE</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Mini DJ Çalan Şarkı Göstergesi -->
+      <button onclick="openBubbleSection('dj')" id="headerDjBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-[10px] font-semibold text-violet-300">
+        <i data-lucide="music" class="w-3 h-3 animate-spin"></i>
+        <span id="headerDjTitle" class="max-w-[85px] truncate">DJ Aktif</span>
+      </button>
+
+      <button onclick="openIdentitySwitch()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-slate-300">
+        <span id="activeUserLabel">Profil Seç</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ANA İÇERİK ALANI (Sabit Yükseklik, Alt Bar İçin Alt Boşluklu) -->
+  <main class="flex-1 relative overflow-hidden pb-20">
+
+    <!-- ========================================== -->
+    <!-- ANA SEKME 1: ANA SAYFA (ÇİFTLER & UYUM SKORU) -->
+    <!-- ========================================== -->
+    <section id="tab-home" class="tab-panel h-full flex flex-col justify-between p-4 overflow-y-auto no-scrollbar">
+      <!-- ÜST ÇİFT (Sen ve Sevgilin) -->
+      <div class="bg-gradient-to-b from-rose-500/12 to-transparent border border-rose-500/25 rounded-3xl p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1">
+            <i data-lucide="heart" class="w-3.5 h-3.5 fill-rose-500"></i> 1. Çift • Biz
+          </span>
+          <span class="text-[10px] text-slate-400">Dürtmek için profile dokun</span>
+        </div>
+        <div id="topCoupleContainer" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- CANLI ÇİFTLER ARASI UYUM & KISKANÇLIK SKOR TABLOSU -->
+      <div class="my-2.5 bg-[#12121b] border border-white/10 rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-extrabold text-amber-400 flex items-center gap-1">
+            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Canlı Çift Kapışması
+          </span>
+          <span id="jealousyLevelBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold">Kıskançlık: Yüksek 🔥</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-white/5 rounded-xl p-2 border border-rose-500/20">
+            <div class="text-[10px] text-slate-400">1. Çift Puanı</div>
+            <div id="couple1Score" class="text-base font-extrabold text-rose-400">0 Puan</div>
+          </div>
+          <div class="bg-white/5 rounded-xl p-2 border border-indigo-500/20">
+            <div class="text-[10px] text-slate-400">2. Çift Puanı</div>
+            <div id="couple2Score" class="text-base font-extrabold text-indigo-400">0 Puan</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALT ÇİFT (Arkadaşın ve Sevgilisi) -->
+      <div class="bg-gradient-to-t from-indigo-500/12 to-transparent border border-indigo-500/25 rounded-3xl p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> 2. Çift • Dostlar
+          </span>
+          <span class="text-[10px] text-slate-400">Dürtmek için profile dokun</span>
+        </div>
+        <div id="bottomCoupleContainer" class="grid grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANA SEKME 2: OYUN (AI KISKANÇLIK & UTANDIRMA) -->
+    <!-- ========================================== -->
+    <section id="tab-game" class="tab-panel hidden h-full flex flex-col p-4 overflow-y-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 mb-3 shrink-0">
+        <button onclick="setGameCategory('jealousy')" id="cat-jealousy" class="game-cat-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-rose-600 text-white">🔥 Kıskandırma</button>
+        <button onclick="setGameCategory('embarrass')" id="cat-embarrass" class="game-cat-btn flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-400">😳 Utandırma</button>
+        <button onclick="setGameCategory('deep')" id="cat-deep" class="game-cat-btn flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-400">⚡ Yüzleşme</button>
+      </div>
+
+      <div class="bg-[#13131d] border border-rose-500/25 rounded-2xl p-3.5 mb-3 shrink-0">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-rose-400">Yapay Zekâ Sorusu</span>
+          <button onclick="generateNextQuestion()" class="flex items-center gap-1 text-[11px] font-semibold text-amber-300 bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-500/30 active:scale-95">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Yeni Soru
+          </button>
+        </div>
+        <p id="currentQuestionText" class="text-xs font-semibold leading-relaxed text-white"></p>
+      </div>
+
+      <!-- 4 Kişinin Hazır Durumu -->
+      <div id="gameReadyBar" class="grid grid-cols-4 gap-2 mb-3 shrink-0"></div>
+
+      <!-- Cevap Yazma Alanı -->
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3 mb-3 shrink-0">
+        <textarea id="gameAnswerInput" rows="2" placeholder="Dürüstçe cevabını yaz..." class="w-full bg-black/40 border border-white/10 rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 resize-none"></textarea>
+        <div class="flex gap-2 mt-2">
+          <button onclick="submitGameReady()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 font-bold text-xs text-white active:scale-95 transition">
+            Cevabı Kilitle & Hazır Ver
+          </button>
+          <button onclick="revealAllAnswersManual()" class="px-3.5 py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-slate-300">
+            Aç
+          </button>
+        </div>
+      </div>
+
+      <div id="gameAnswersReveal" class="space-y-2 pb-4"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANA SEKME 3: 4'LÜ GRUP SOHBETİ (Sıfır Sahte Veri) -->
+    <!-- ========================================== -->
+    <section id="tab-chat" class="tab-panel hidden h-full flex flex-col">
+      <div id="groupChatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 no-scrollbar"></div>
+
+      <form onsubmit="sendGroupMessage(event)" class="shrink-0 p-3 bg-[#0c0c12] border-t border-white/5 flex items-center gap-2">
+        <input id="groupChatInput" type="text" autocomplete="off" placeholder="Dörtlü gruba yaz..." class="flex-1 bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+        <button type="submit" class="w-10 h-10 rounded-full bg-rose-600 flex items-center justify-center text-white shrink-0 active:scale-90 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANA SEKME 4: SİNEMA ODASI (Sabit Ekran + Sesli/Görüntülü + Gizli Fısıltı) -->
+    <!-- ========================================== -->
+    <section id="tab-cinema" class="tab-panel hidden h-full flex flex-col justify-between bg-[#06060a] relative overflow-hidden">
+      <div id="emojiFloatLayer" class="inset-0 pointer-events-none absolute overflow-hidden z-40"></div>
+
+      <!-- SABİT DUVAR & KOCAMAN TELEVİZYON -->
+      <div class="shrink-0 px-3 pt-2">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <input id="videoUrlInput" type="text" placeholder="YouTube veya film linki yapıştır..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+          <button onclick="loadCinemaVideo()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-[11px] font-bold text-white shrink-0">Aç</button>
+        </div>
+
+        <div class="relative w-full aspect-video bg-black rounded-2xl border-[3px] border-slate-800 ambilight-glow overflow-hidden">
+          <div id="tvScreenContainer" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 to-black text-center p-4">
+            <i data-lucide="clapperboard" class="w-8 h-8 text-rose-500/70 mb-1"></i>
+            <p class="text-xs font-bold text-slate-300">Dörtlü Sinema Ekranı</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">YouTube veya film bağlantısı yapıştırıp Aç'a bas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- YER YASTIKLARI (Çift Dokun: Sevgiline Gizli Fısıltı • Tek Dokun: Yer Değiştir) -->
+      <div class="shrink-0 px-3 pt-1.5">
+        <div class="flex items-center justify-between mb-1 px-1">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Yastıklar • Çift Dokun: Gizli Fısıltı 🤫</span>
+          <button onclick="toggleSeatSwapMode()" id="seatSwapBtn" class="text-[10px] font-semibold text-rose-400">Yer Değiştir</button>
+        </div>
+        <div id="cinemaPillowsRow" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+
+      <!-- SİNEMA CANLI SOHBET & GİZLİ FISILTI ALANI -->
+      <div class="flex-1 min-h-0 px-3 py-1 flex flex-col justify-end overflow-hidden">
+        <div id="cinemaLiveMessages" class="max-h-full overflow-y-auto no-scrollbar space-y-1 flex flex-col justify-end"></div>
+      </div>
+
+      <!-- WEPLAY TARZI ALT KONTROL BARI -->
+      <div class="shrink-0 px-3 pb-2 pt-1.5 bg-[#0b0b12]/95 border-t border-white/10">
+        <!-- Gizli Fısıltı Göstergesi -->
+        <div id="whisperIndicator" class="hidden mb-1.5 px-3 py-1 rounded-full bg-fuchsia-600/25 border border-fuchsia-500/40 text-[10px] text-fuchsia-200 flex items-center justify-between">
+          <span>🤫 Gizli Fısıltı Modu (Sadece sevgilin görür)</span>
+          <button onclick="cancelWhisperMode()" class="font-bold text-white">İptal</button>
+        </div>
+
+        <!-- Mesaj Yazma Kutusu -->
+        <form id="cinemaQuickInputForm" onsubmit="sendCinemaChat(event)" class="hidden mb-1.5 flex items-center gap-1.5">
+          <input id="cinemaChatInput" type="text" autocomplete="off" placeholder="Sinema odasına yaz..." class="flex-1 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500" />
+          <button type="submit" class="px-3 py-1.5 rounded-full bg-rose-600 text-xs font-bold text-white">Gönder</button>
+        </form>
+
+        <!-- Emoji Tepki Seçici -->
+        <div id="emojiPickerRow" class="hidden mb-1.5 flex items-center justify-around bg-white/5 border border-white/10 rounded-full py-1 px-2">
+          <button onclick="triggerCinemaEmoji('❤️')" class="text-base">❤️</button>
+          <button onclick="triggerCinemaEmoji('😂')" class="text-base">😂</button>
+          <button onclick="triggerCinemaEmoji('😱')" class="text-base">😱</button>
+          <button onclick="triggerCinemaEmoji('🔥')" class="text-base">🔥</button>
+          <button onclick="triggerCinemaEmoji('🍿')" class="text-base">🍿</button>
+          <button onclick="triggerCinemaEmoji('💋')" class="text-base">💋</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5">
+          <button onclick="toggleCinemaInput()" class="flex-1 h-9 rounded-full bg-white/8 border border-white/10 flex items-center gap-1.5 px-3 text-slate-300 text-[11px]">
+            <i data-lucide="message-square" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span class="truncate">Yaz...</span>
+          </button>
+
+          <!-- Mikrofon -->
+          <button onclick="toggleMic()" id="weplayMicBtn" class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Instagram Tarzı Tek Tuş Görüntülü Geçiş -->
+          <button onclick="toggleCamera()" id="weplayCamBtn" class="w-9 h-9 rounded-full bg-white/10 border border-white/15 text-slate-300 flex items-center justify-center shrink-0">
+            <i data-lucide="video-off" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Hoparlör -->
+          <button onclick="toggleSpeaker()" id="weplaySpeakerBtn" class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Emoji -->
+          <button onclick="toggleEmojiPicker()" class="w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0">
+            <i data-lucide="smile-plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- BALONCUK BÖLÜM 1: PROFİL DÜZENLEME -->
+    <!-- ========================================== -->
+    <section id="tab-profile" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-3 no-scrollbar">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold">4 Kişilik Profil Düzenleme</h2>
+        <button onclick="saveAllProfiles()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white">Kaydet</button>
+      </div>
+      <div id="profileEditForms" class="space-y-3 pb-6"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- BALONCUK BÖLÜM 2: ORTAK ANI DUVARI & GALERİ -->
+    <!-- ========================================== -->
+    <section id="tab-memories" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-3 no-scrollbar">
+      <h2 class="text-base font-extrabold">Dörtlü Anı Duvarı 📸</h2>
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-2">
+        <input id="memoryImgUrl" type="text" placeholder="Fotoğraf linki yapıştır..." class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="memoryCaption" type="text" placeholder="Bu anıya bir not veya tarih yaz..." class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <button onclick="addMemoryItem()" class="w-full py-2 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 text-xs font-bold text-white">Anı Duvarına Ekle</button>
+      </div>
+      <div id="memoriesGrid" class="grid grid-cols-2 gap-2.5 pb-6"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- BALONCUK BÖLÜM 3: ORTAK DJ & MÜZİK MODU -->
+    <!-- ========================================== -->
+    <section id="tab-dj" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-3 no-scrollbar">
+      <h2 class="text-base font-extrabold">Ortak DJ & Arka Plan Müziği 🎧</h2>
+      <p class="text-xs text-slate-400">Buradan açtığın şarkı dördünüzün telefonunda aynı anda arka planda çalar.</p>
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-2.5">
+        <input id="djSongTitle" type="text" placeholder="Şarkı adı (Örn: Wegh - Rumi)" class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="djYoutubeUrl" type="text" placeholder="YouTube şarkı linki yapıştır..." class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+        <div class="flex gap-2">
+          <button onclick="startSharedDj()" class="flex-1 py-2.5 rounded-xl bg-violet-600 text-xs font-bold text-white">4 Kişide Çal</button>
+          <button onclick="stopSharedDj()" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-slate-300">Durdur</button>
+        </div>
+      </div>
+      <div id="djHiddenPlayer" class="rounded-2xl overflow-hidden border border-white/10"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- BALONCUK BÖLÜM 4: ODA PIN AYARLARI -->
+    <!-- ========================================== -->
+    <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-3 no-scrollbar">
+      <h2 class="text-base font-extrabold">Gizli Oda & PIN Ayarları 🔐</h2>
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+        <label class="text-xs text-slate-300 font-semibold">Yeni 4 Haneli Oda Şifresi:</label>
+        <input id="newPinInput" type="text" maxlength="4" inputmode="numeric" placeholder="Örn: 1453" class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+        <button onclick="updateRoomPin()" class="w-full py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white">Şifreyi Güncelle</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FOTOĞRAFTAKİ YÜZEN KAPSÜL NAVİGASYON + ORTA BALONCUK MENÜ -->
+  <!-- ========================================================= -->
+
+  <!-- Karartma Arka Planı (Baloncuklar Açıkken) -->
+  <div id="orbBackdrop" onclick="closeCenterOrbMenu()" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs z-30 transition-opacity"></div>
+
+  <!-- Ortadaki Logoya Basınca Yukarı Fırlayan Baloncuklar -->
+  <div id="centerOrbBubbles" class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 w-80 h-36 z-40">
+    <!-- Baloncuk 1 (Sol Alt): Profil Düzenle -->
+    <button onclick="openBubbleSection('profile')" id="bubble-1" class="bubble-item opacity-0 translate-y-12 scale-50 absolute left-3 bottom-0 flex flex-col items-center gap-1">
+      <div class="w-13 h-13 rounded-full bg-[#191924] border-2 border-rose-500 shadow-lg shadow-rose-500/30 flex items-center justify-center text-rose-400">
+        <i data-lucide="user-cog" class="w-5 h-5"></i>
+      </div>
+      <span class="text-[10px] font-bold text-white bg-black/80 px-2 py-0.5 rounded-full">Profil</span>
+    </button>
+
+    <!-- Baloncuk 2 (Sol Üst): Anı Duvarı -->
+    <button onclick="openBubbleSection('memories')" id="bubble-2" class="bubble-item opacity-0 translate-y-12 scale-50 absolute left-16 bottom-12 flex flex-col items-center gap-1">
+      <div class="w-13 h-13 rounded-full bg-[#191924] border-2 border-pink-500 shadow-lg shadow-pink-500/30 flex items-center justify-center text-pink-400">
+        <i data-lucide="images" class="w-5 h-5"></i>
+      </div>
+      <span class="text-[10px] font-bold text-white bg-black/80 px-2 py-0.5 rounded-full">Anılar</span>
+    </button>
+
+    <!-- Baloncuk 3 (Sağ Üst): Ortak DJ -->
+    <button onclick="openBubbleSection('dj')" id="bubble-3" class="bubble-item opacity-0 translate-y-12 scale-50 absolute right-16 bottom-12 flex flex-col items-center gap-1">
+      <div class="w-13 h-13 rounded-full bg-[#191924] border-2 border-violet-500 shadow-lg shadow-violet-500/30 flex items-center justify-center text-violet-400">
+        <i data-lucide="disc-3" class="w-5 h-5"></i>
+      </div>
+      <span class="text-[10px] font-bold text-white bg-black/80 px-2 py-0.5 rounded-full">DJ Müzik</span>
+    </button>
+
+    <!-- Baloncuk 4 (Sağ Alt): PIN & Kilit -->
+    <button onclick="openBubbleSection('settings')" id="bubble-4" class="bubble-item opacity-0 translate-y-12 scale-50 absolute right-3 bottom-0 flex flex-col items-center gap-1">
+      <div class="w-13 h-13 rounded-full bg-[#191924] border-2 border-amber-500 shadow-lg shadow-amber-500/30 flex items-center justify-center text-amber-400">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+      <span class="text-[10px] font-bold text-white bg-black/80 px-2 py-0.5 rounded-full">Oda PIN</span>
+    </button>
+  </div>
+
+  <!-- YÜZEN KAPSÜL ALT NAVİGASYON BARI -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-[410px] z-40">
+    <nav class="floating-pill-nav h-16 px-2 grid grid-cols-5 items-center relative">
+
+      <!-- 1. Ana Sayfa -->
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-rose-500 relative h-full">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Ana Sayfa</span>
+        <div class="nav-wave-indicator mt-0.5">
+          <svg width="28" height="6" viewBox="0 0 28 6" fill="none"><circle cx="14" cy="1.5" r="1.5" fill="#f43f5e"/><path d="M2 5C8 5 10 2.5 14 2.5C18 2.5 20 5 26 5" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+      </button>
+
+      <!-- 2. Oyun -->
+      <button onclick="switchTab('game')" id="nav-game" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 relative h-full">
+        <i data-lucide="flame" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Oyun</span>
+        <div class="nav-wave-indicator hidden mt-0.5">
+          <svg width="28" height="6" viewBox="0 0 28 6" fill="none"><circle cx="14" cy="1.5" r="1.5" fill="#f43f5e"/><path d="M2 5C8 5 10 2.5 14 2.5C18 2.5 20 5 26 5" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+      </button>
+
+      <!-- 3. ORTA BÜYÜK YUVARLAK LOGO (Basınca veya Basılı Tutunca Baloncukları Açar, Çarpıya Dönüşür) -->
+      <div class="flex items-center justify-center relative">
+        <button id="centerOrbTrigger" onclick="toggleCenterOrbMenu()" class="center-orb-btn w-16 h-16 rounded-full -mt-4 flex flex-col items-center justify-center text-white transition-transform duration-300 active:scale-95">
+          <div id="orbLogoContent" class="flex flex-col items-center">
+            <div class="flex items-center gap-0.5 mb-0.5">
+              <span class="w-0.5 h-2 bg-rose-500 rounded-full"></span>
+              <span class="w-0.5 h-3.5 bg-rose-500 rounded-full"></span>
+              <span class="w-0.5 h-2.5 bg-rose-500 rounded-full"></span>
+              <span class="w-0.5 h-3 bg-rose-500 rounded-full"></span>
+            </div>
+            <span class="text-[9px] font-extrabold tracking-widest text-white leading-none">LOVE</span>
+          </div>
+          <div id="orbCloseContent" class="hidden">
+            <i data-lucide="x" class="w-6 h-6 text-rose-400"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- 4. Grup Mesajları -->
+      <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 relative h-full">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Mesajlar</span>
+        <div class="nav-wave-indicator hidden mt-0.5">
+          <svg width="28" height="6" viewBox="0 0 28 6" fill="none"><circle cx="14" cy="1.5" r="1.5" fill="#f43f5e"/><path d="M2 5C8 5 10 2.5 14 2.5C18 2.5 20 5 26 5" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+      </button>
+
+      <!-- 5. Sinema -->
+      <button onclick="switchTab('cinema')" id="nav-cinema" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 relative h-full">
+        <i data-lucide="tv" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Sinema</span>
+        <div class="nav-wave-indicator hidden mt-0.5">
+          <svg width="28" height="6" viewBox="0 0 28 6" fill="none"><circle cx="14" cy="1.5" r="1.5" fill="#f43f5e"/><path d="M2 5C8 5 10 2.5 14 2.5C18 2.5 20 5 26 5" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+      </button>
+
+    </nav>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. GERÇEK ZAMANLI DURUM & SENKRONİZASYON
+    // ==========================================
+    const syncChannel = new BroadcastChannel('dortlu_love_full_v2');
+
+    const DEFAULT_USERS = [
+      { id: 'u1', role: 'Ben', name: 'Batu', status: 'Her an seninle ❤️', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Batu&backgroundColor=b6e3f4', color: '#f43f5e', couple: 1, partnerId: 'u2' },
+      { id: 'u2', role: 'Sevgilim', name: 'Ceren', status: 'Sonsuza dek 💫', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Ceren&backgroundColor=ffd5dc', color: '#ec4899', couple: 1, partnerId: 'u1' },
+      { id: 'u3', role: 'Arkadaşım', name: 'Kanka', status: 'Oyuna hazır 🔥', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Kanka&backgroundColor=c0aede', color: '#6366f1', couple: 2, partnerId: 'u4' },
+      { id: 'u4', role: 'Arkadaşımın Sevgilisi', name: 'Sevgilisi', status: 'Film gecesi 🍿', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Partner&backgroundColor=d1d4f9', color: '#8b5cf6', couple: 2, partnerId: 'u3' }
+    ];
+
+    let appState = JSON.parse(localStorage.getItem('dortlu_love_v2_state')) || {
+      roomPin: '1453',
+      users: DEFAULT_USERS,
+      scores: { couple1: 0, couple2: 0 },
+      seatOrder: ['u1', 'u2', 'u3', 'u4'],
+      groupMessages: [],
+      cinemaMessages: [],
+      cinemaVideoUrl: '',
+      memories: [],
+      dj: { active: false, title: '', url: '' },
+      game: {
+        category: 'jealousy',
+        question: 'Sevgilinin telefonunda son arananlar listesinde eski sevgilisinin adını görsen ilk tepkin ne olurdu ve ne yapardın?',
+        answers: {},
+        revealed: false,
+        votes: {}
+      }
+    };
+
+    let currentUserId = sessionStorage.getItem('dortlu_current_user') || null;
+    let orbMenuOpen = false;
+    let micEnabled = true;
+    let speakerEnabled = true;
+    let camEnabled = false;
+    let localAudioStream = null;
+    let localVideoStream = null;
+    let seatSwapActive = false;
+    let selectedSeatForSwap = null;
+    let whisperTargetId = null;
+
+    const AI_QUESTIONS = {
+      jealousy: [
+        'Sevgilinin yakın bir karşı cins arkadaşı gece 02:30’da "Uyudun mu?" diye mesaj atsa tepkin ne olur?',
+        'Dördümüz dışarıdayken garson sevgiline aşırı ilgili davransa ve numarasını peçeteye yazsa ne yaparsın?',
+        'Sevgilin eski sevgilisinin fotoğrafını yanlışlıkla beğendiğini söylese buna gerçekten inanır mısın?',
+        'Sevgilin "Eski sevgilimle sadece kahve içip helalleşeceğiz" dese tepkin ne olur?'
+      ],
+      embarrass: [
+        'Sevgilinin yanında bugüne kadar yaşadığın ve yerin dibine girdiğin en utanç verici an neydi?',
+        'İlk buluşmamızda içinden geçirip de asla söyleyemediğin en komik düşünce neydi?',
+        'Telefon galerinde şu an açsak yüzünü kızartacak en son fotoğraf ne?'
+      ],
+      deep: [
+        'İlişkimizde beni en çok kıskandığın ama belli etmemeye çalıştığın konu hangisi?',
+        'Diğer çifte bakıp "Keşke biz de onlar gibi şunu yapsak" dediğin bir şey var mı?'
+      ]
+    };
+
+    function saveAndBroadcast() {
+      localStorage.setItem('dortlu_love_v2_state', JSON.stringify(appState));
+      syncChannel.postMessage({ type: 'STATE_UPDATE', payload: appState });
+      renderAll();
+    }
+
+    syncChannel.onmessage = (e) => {
+      if (e.data.type === 'STATE_UPDATE') {
+        appState = e.data.payload;
+        renderAll();
+      } else if (e.data.type === 'EMOJI_BLAST') {
+        spawnFloatingEmoji(e.data.emoji);
+      } else if (e.data.type === 'NUDGE_USER' && e.data.targetId === currentUserId) {
+        triggerLocalNudgeEffect(e.data.fromName);
+      }
+    };
+
+    // ==========================================
+    // 2. PIN KİLİDİ & KİMLİK SEÇİMİ
+    // ==========================================
+    if (sessionStorage.getItem('dortlu_pin_verified') === 'true') {
+      document.getElementById('pinLockModal').classList.add('hidden');
+      if (!currentUserId) document.getElementById('identityModal').classList.remove('hidden');
+    }
+
+    function verifyRoomPin() {
+      const val = document.getElementById('pinInputField').value.trim();
+      if (val === appState.roomPin) {
+        sessionStorage.setItem('dortlu_pin_verified', 'true');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        if (!currentUserId) openIdentitySwitch();
+      } else {
+        document.getElementById('pinErrorMsg').classList.remove('hidden');
+      }
+    }
+
+    function updateRoomPin() {
+      const newPin = document.getElementById('newPinInput').value.trim();
+      if (newPin.length !== 4 || isNaN(newPin)) return alert('4 rakamlı bir şifre gir kanka!');
+      appState.roomPin = newPin;
+      saveAndBroadcast();
+      alert('Oda şifresi güncellendi: ' + newPin);
+    }
+
+    function openIdentitySwitch() {
+      document.getElementById('identityModal').classList.remove('hidden');
+      renderIdentityModal();
+    }
+
+    function renderIdentityModal() {
+      document.getElementById('identityList').innerHTML = appState.users.map(u => `
+        <button onclick="selectCurrentUser('${u.id}')" class="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col items-center text-center transition active:scale-95">
+          <img src="${u.avatar}" class="w-14 h-14 rounded-full border-2 mb-2 object-cover" style="border-color:${u.color}" />
+          <div class="font-bold text-sm text-white">${u.name}</div>
+          <div class="text-[10px] text-slate-400">${u.role}</div>
+        </button>
+      `).join('');
+    }
+
+    async function selectCurrentUser(userId) {
+      currentUserId = userId;
+      sessionStorage.setItem('dortlu_current_user', userId);
+      document.getElementById('identityModal').classList.add('hidden');
+      await initVoiceAudio();
+      renderAll();
+    }
+
+    // ==========================================
+    // 3. ORTA LOGO BALONCUK MENÜSÜ & NAVİGASYON
+    // ==========================================
+    function toggleCenterOrbMenu() {
+      orbMenuOpen ? closeCenterOrbMenu() : openCenterOrbMenu();
+    }
+
+    function openCenterOrbMenu() {
+      orbMenuOpen = true;
+      document.getElementById('orbBackdrop').classList.remove('hidden');
+      document.getElementById('centerOrbBubbles').classList.remove('pointer-events-none');
+      document.getElementById('orbLogoContent').classList.add('hidden');
+      document.getElementById('orbCloseContent').classList.remove('hidden');
+
+      ['bubble-1', 'bubble-2', 'bubble-3', 'bubble-4'].forEach((id, i) => {
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          el.classList.remove('opacity-0', 'translate-y-12', 'scale-50');
+          el.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+        }, i * 45);
+      });
+      lucide.createIcons();
+    }
+
+    function closeCenterOrbMenu() {
+      orbMenuOpen = false;
+      document.getElementById('orbBackdrop').classList.add('hidden');
+      document.getElementById('centerOrbBubbles').classList.add('pointer-events-none');
+      document.getElementById('orbLogoContent').classList.remove('hidden');
+      document.getElementById('orbCloseContent').classList.add('hidden');
+
+      ['bubble-1', 'bubble-2', 'bubble-3', 'bubble-4'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('opacity-0', 'translate-y-12', 'scale-50');
+        el.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+      });
+    }
+
+    function openBubbleSection(sectionName) {
+      closeCenterOrbMenu();
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${sectionName}`).classList.remove('hidden');
+      // Ana navigasyondaki aktif dalga çizgilerini temizle
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('text-rose-500');
+        b.classList.add('text-slate-400');
+        b.querySelector('.nav-wave-indicator').classList.add('hidden');
+      });
+      lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      if (orbMenuOpen) closeCenterOrbMenu();
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('text-rose-500');
+        b.classList.add('text-slate-400');
+        b.querySelector('.nav-wave-indicator').classList.add('hidden');
+      });
+
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-rose-500');
+        activeBtn.querySelector('.nav-wave-indicator').classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 4. DÜRTME & ANA SAYFA ÇİFTLERİ
+    // ==========================================
+    function nudgeUser(targetId) {
+      if (!currentUserId || targetId === currentUserId) return;
+      const me = appState.users.find(u => u.id === currentUserId);
+      syncChannel.postMessage({ type: 'NUDGE_USER', targetId, fromName: me ? me.name : 'Biri' });
+      const target = appState.users.find(u => u.id === targetId);
+      showToast(`${target.name} dürtüldü! 💓`);
+    }
+
+    function triggerLocalNudgeEffect(fromName) {
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      const root = document.getElementById('appRoot');
+      root.classList.add('shake-active');
+      setTimeout(() => root.classList.remove('shake-active'), 950);
+      showToast(`${fromName} seni dürttü! 🔔`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('nudgeToast');
+      document.getElementById('nudgeToastText').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function renderHomeCouples() {
+      const renderCard = (u) => `
+        <div onclick="nudgeUser('${u.id}')" class="bg-black/45 hover:bg-white/5 border border-white/10 rounded-2xl p-3 flex flex-col items-center text-center cursor-pointer active:scale-95 transition">
+          <img src="${u.avatar}" class="w-13 h-13 rounded-full object-cover border-2 mb-1.5" style="border-color:${u.color}" />
+          <div class="font-bold text-xs text-white truncate w-full">${u.name}</div>
+          <div class="text-[10px] text-slate-400 truncate w-full mt-0.5">${u.status}</div>
+        </div>
+      `;
+      document.getElementById('topCoupleContainer').innerHTML = appState.users.filter(u => u.couple === 1).map(renderCard).join('');
+      document.getElementById('bottomCoupleContainer').innerHTML = appState.users.filter(u => u.couple === 2).map(renderCard).join('');
+      document.getElementById('couple1Score').textContent = `${appState.scores.couple1} Puan`;
+      document.getElementById('couple2Score').textContent = `${appState.scores.couple2} Puan`;
+    }
+
+    // ==========================================
+    // 5. OYUN MODÜLÜ
+    // ==========================================
+    function setGameCategory(cat) {
+      appState.game.category = cat;
+      generateNextQuestion();
+    }
+
+    function generateNextQuestion() {
+      const pool = AI_QUESTIONS[appState.game.category] || AI_QUESTIONS.jealousy;
+      appState.game.question = pool[Math.floor(Math.random() * pool.length)];
+      appState.game.answers = {};
+      appState.game.revealed = false;
+      appState.game.votes = {};
+      document.getElementById('gameAnswerInput').value = '';
+      saveAndBroadcast();
+    }
+
+    function submitGameReady() {
+      if (!currentUserId) return openIdentitySwitch();
+      const text = document.getElementById('gameAnswerInput').value.trim();
+      if (!text) return alert('Önce cevabını yaz kanka!');
+      appState.game.answers[currentUserId] = { text, ready: true };
+      if (Object.values(appState.game.answers).filter(a => a.ready).length >= 4) {
+        appState.game.revealed = true;
+      }
+      saveAndBroadcast();
+    }
+
+    function revealAllAnswersManual() {
+      appState.game.revealed = true;
+      saveAndBroadcast();
+    }
+
+    function voteBestAnswer(targetId) {
+      if (!currentUserId || appState.game.votes[currentUserId]) return;
+      appState.game.votes[currentUserId] = targetId;
+      const targetUser = appState.users.find(u => u.id === targetId);
+      if (targetUser) {
+        if (targetUser.couple === 1) appState.scores.couple1 += 10;
+        else appState.scores.couple2 += 10;
+      }
+      saveAndBroadcast();
+    }
+
+    function renderGame() {
+      document.getElementById('currentQuestionText').textContent = appState.game.question;
+      ['jealousy', 'embarrass', 'deep'].forEach(c => {
+        document.getElementById(`cat-${c}`).className = c === appState.game.category
+          ? 'game-cat-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-rose-600 text-white'
+          : 'game-cat-btn flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-400';
+      });
+
+      document.getElementById('gameReadyBar').innerHTML = appState.users.map(u => {
+        const isReady = appState.game.answers[u.id]?.ready;
+        return `
+          <div class="bg-white/5 border ${isReady ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-white/10'} rounded-xl p-2 flex flex-col items-center text-center">
+            <img src="${u.avatar}" class="w-7 h-7 rounded-full mb-1" />
+            <div class="text-[10px] font-bold truncate w-full">${u.name}</div>
+            <div class="text-[9px] font-semibold ${isReady ? 'text-emerald-400' : 'text-amber-400'}">${isReady ? 'HAZIR ✓' : 'Yazıyor'}</div>
+          </div>
+        `;
+      }).join('');
+
+      const revealBox = document.getElementById('gameAnswersReveal');
+      if (!appState.game.revealed) {
+        revealBox.innerHTML = `<div class="text-center py-5 text-xs text-slate-500 bg-white/5 rounded-2xl border border-dashed border-white/10">4 kişi hazır olunca cevaplar aynı anda açılır.</div>`;
+        return;
+      }
+
+      const voteCounts = {};
+      Object.values(appState.game.votes).forEach(id => { voteCounts[id] = (voteCounts[id] || 0) + 1; });
+
+      revealBox.innerHTML = appState.users.map(u => {
+        const ans = appState.game.answers[u.id]?.text || '(Cevap yazmadı)';
+        const count = voteCounts[u.id] || 0;
+        const myVote = appState.game.votes[currentUserId] === u.id;
+        return `
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold" style="color:${u.color}">${u.name}</span>
+              <button onclick="voteBestAnswer('${u.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${myVote ? 'bg-rose-600 text-white' : 'bg-white/10 text-slate-300'}">🔥 +10 Puan (${count})</button>
+            </div>
+            <p class="text-xs text-slate-200">${ans}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 6. GRUP SOHBETİ
+    // ==========================================
+    function sendGroupMessage(e) {
+      e.preventDefault();
+      if (!currentUserId) return openIdentitySwitch();
+      const input = document.getElementById('groupChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      appState.groupMessages.push({
+        id: Date.now(),
+        senderId: currentUserId,
+        text,
+        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      });
+      input.value = '';
+      saveAndBroadcast();
+    }
+
+    function renderGroupChat() {
+      const box = document.getElementById('groupChatMessages');
+      if (appState.groupMessages.length === 0) {
+        box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center opacity-45"><p class="text-xs">Henüz mesaj yok. İlk mesajı sen yaz!</p></div>`;
+        return;
+      }
+      box.innerHTML = appState.groupMessages.map(m => {
+        const sender = appState.users.find(u => u.id === m.senderId) || appState.users[0];
+        const isMe = m.senderId === currentUserId;
+        return `
+          <div class="flex items-end gap-2 ${isMe ? 'flex-row-reverse' : ''}">
+            <img src="${sender.avatar}" class="w-7 h-7 rounded-full shrink-0" />
+            <div class="max-w-[75%] rounded-2xl px-3.5 py-2 ${isMe ? 'bg-rose-600 text-white rounded-br-sm' : 'bg-white/10 text-slate-100 rounded-bl-sm'}">
+              ${!isMe ? `<div class="text-[10px] font-bold mb-0.5" style="color:${sender.color}">${sender.name}</div>` : ''}
+              <p class="text-xs break-words">${m.text}</p>
+              <div class="text-[9px] opacity-60 text-right mt-0.5">${m.time}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ==========================================
+    // 7. SİNEMA + SESLİ/GÖRÜNTÜLÜ GEÇİŞ + GİZLİ FISILTI
+    // ==========================================
+    async function initVoiceAudio() {
+      try {
+        if (!localAudioStream && navigator.mediaDevices) {
+          localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+      } catch (e) {}
+    }
+
+    function toggleMic() {
+      micEnabled = !micEnabled;
+      if (localAudioStream) localAudioStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+      const btn = document.getElementById('weplayMicBtn');
+      btn.className = micEnabled
+        ? 'w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0'
+        : 'w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0';
+      btn.innerHTML = `<i data-lucide="${micEnabled ? 'mic' : 'mic-off'}" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    }
+
+    function toggleSpeaker() {
+      speakerEnabled = !speakerEnabled;
+      document.querySelectorAll('audio.remote-peer-audio').forEach(a => a.muted = !speakerEnabled);
+      const btn = document.getElementById('weplaySpeakerBtn');
+      btn.className = speakerEnabled
+        ? 'w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0'
+        : 'w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0';
+      btn.innerHTML = `<i data-lucide="${speakerEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    }
+
+    async function toggleCamera() {
+      const btn = document.getElementById('weplayCamBtn');
+      if (!camEnabled) {
+        try {
+          localVideoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+          camEnabled = true;
+          btn.className = 'w-9 h-9 rounded-full bg-rose-600 border border-rose-400 text-white flex items-center justify-center shrink-0 shadow-lg';
+          btn.innerHTML = '<i data-lucide="video" class="w-4 h-4"></i>';
+          renderCinemaPillows();
+        } catch (err) {
+          alert('Kamera izni alınamadı kanka.');
+        }
+      } else {
+        if (localVideoStream) { localVideoStream.getTracks().forEach(t => t.stop()); localVideoStream = null; }
+        camEnabled = false;
+        btn.className = 'w-9 h-9 rounded-full bg-white/10 border border-white/15 text-slate-300 flex items-center justify-center shrink-0';
+        btn.innerHTML = '<i data-lucide="video-off" class="w-4 h-4"></i>';
+        renderCinemaPillows();
+      }
+      lucide.createIcons();
+    }
+
+    function parseVideoUrl(url) {
+      if (!url) return null;
+      const yt = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+      if (yt && yt[1]) return { type: 'iframe', src: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0&playsinline=1` };
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) return { type: 'video', src: url };
+      if (url.startsWith('http')) return { type: 'iframe', src: url };
+      return null;
+    }
+
+    function loadCinemaVideo() {
+      const url = document.getElementById('videoUrlInput').value.trim();
+      if (!url) return;
+      appState.cinemaVideoUrl = url;
+      saveAndBroadcast();
+    }
+
+    function renderCinemaScreen() {
+      const container = document.getElementById('tvScreenContainer');
+      const parsed = parseVideoUrl(appState.cinemaVideoUrl);
+      if (!parsed || container.dataset.loaded === appState.cinemaVideoUrl) return;
+      container.dataset.loaded = appState.cinemaVideoUrl;
+      container.innerHTML = parsed.type === 'video'
+        ? `<video src="${parsed.src}" controls autoplay playsinline class="w-full h-full object-contain bg-black"></video>`
+        : `<iframe src="${parsed.src}" class="w-full h-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    }
+
+    function toggleSeatSwapMode() {
+      seatSwapActive = !seatSwapActive;
+      selectedSeatForSwap = null;
+      document.getElementById('seatSwapBtn').textContent = seatSwapActive ? '2 Yastığa Dokun' : 'Yer Değiştir';
+    }
+
+    let lastTapTime = 0;
+    function handlePillowTap(index, uid) {
+      const now = Date.now();
+      // Çift Dokunuş: Gizli Fısıltı Başlat
+      if (now - lastTapTime < 300 && uid !== currentUserId) {
+        whisperTargetId = uid;
+        document.getElementById('whisperIndicator').classList.remove('hidden');
+        document.getElementById('cinemaQuickInputForm').classList.remove('hidden');
+        document.getElementById('cinemaChatInput').focus();
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      // Tek Dokunuş (Yer Değiştirme Açıkken)
+      if (!seatSwapActive) return;
+      if (selectedSeatForSwap === null) {
+        selectedSeatForSwap = index;
+      } else {
+        const tmp = appState.seatOrder[selectedSeatForSwap];
+        appState.seatOrder[selectedSeatForSwap] = appState.seatOrder[index];
+        appState.seatOrder[index] = tmp;
+        selectedSeatForSwap = null;
+        seatSwapActive = false;
+        document.getElementById('seatSwapBtn').textContent = 'Yer Değiştir';
+        saveAndBroadcast();
+      }
+    }
+
+    function cancelWhisperMode() {
+      whisperTargetId = null;
+      document.getElementById('whisperIndicator').classList.add('hidden');
+    }
+
+    function renderCinemaPillows() {
+      const row = document.getElementById('cinemaPillowsRow');
+      row.innerHTML = appState.seatOrder.map((uid, idx) => {
+        const u = appState.users.find(user => user.id === uid) || appState.users[0];
+        const showMyCam = camEnabled && u.id === currentUserId && localVideoStream;
+        return `
+          <div onclick="handlePillowTap(${idx}, '${u.id}')" class="floor-pillow p-1.5 flex flex-col items-center text-center border border-white/10 cursor-pointer">
+            ${showMyCam
+              ? `<video id="localLivePillowCam" autoplay playsinline muted class="w-10 h-10 rounded-full object-cover border-2 border-rose-500 scale-x-[-1]"></video>`
+              : `<img src="${u.avatar}" class="w-8 h-8 rounded-full border-2 object-cover" style="border-color:${u.color}" />`
+            }
+            <span class="text-[10px] font-bold text-white mt-0.5 truncate w-full">${u.name}</span>
+          </div>
+        `;
+      }).join('');
+
+      const liveVid = document.getElementById('localLivePillowCam');
+      if (liveVid && localVideoStream) liveVid.srcObject = localVideoStream;
+    }
+
+    function toggleCinemaInput() {
+      const f = document.getElementById('cinemaQuickInputForm');
+      f.classList.toggle('hidden');
+      if (!f.classList.contains('hidden')) document.getElementById('cinemaChatInput').focus();
+    }
+
+    function toggleEmojiPicker() {
+      document.getElementById('emojiPickerRow').classList.toggle('hidden');
+    }
+
+    function sendCinemaChat(e) {
+      e.preventDefault();
+      if (!currentUserId) return openIdentitySwitch();
+      const input = document.getElementById('cinemaChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appState.cinemaMessages.push({
+        id: Date.now(),
+        senderId: currentUserId,
+        whisperTo: whisperTargetId, // null ise herkese, doluysa sadece o kişiye görünür
+        text
+      });
+      if (appState.cinemaMessages.length > 35) appState.cinemaMessages.shift();
+      input.value = '';
+      cancelWhisperMode();
+      saveAndBroadcast();
+    }
+
+    function renderCinemaMessages() {
+      const box = document.getElementById('cinemaLiveMessages');
+      const visibleMsgs = appState.cinemaMessages.filter(m =>
+        !m.whisperTo || m.senderId === currentUserId || m.whisperTo === currentUserId
+      );
+
+      box.innerHTML = visibleMsgs.map(m => {
+        const u = appState.users.find(user => user.id === m.senderId) || appState.users[0];
+        const isWhisper = Boolean(m.whisperTo);
+        return `
+          <div class="${isWhisper ? 'bg-fuchsia-950/85 border-fuchsia-500/50' : 'bg-white/8 border-white/5'} backdrop-blur-sm border rounded-xl px-2.5 py-1 text-[11px] w-fit max-w-full">
+            ${isWhisper ? '<span class="text-[9px] font-bold text-fuchsia-300 mr-1">🤫 FISILTI</span>' : ''}
+            <span class="font-bold mr-1" style="color:${u.color}">${u.name}:</span>
+            <span class="text-slate-100">${m.text}</span>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function triggerCinemaEmoji(emoji) {
+      spawnFloatingEmoji(emoji);
+      syncChannel.postMessage({ type: 'EMOJI_BLAST', emoji });
+      document.getElementById('emojiPickerRow').classList.add('hidden');
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const layer = document.getElementById('emojiFloatLayer');
+      const el = document.createElement('div');
+      el.className = 'floating-emoji text-2xl';
+      el.textContent = emoji;
+      el.style.right = `${20 + Math.random() * 55}px`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2100);
+    }
+
+    // ==========================================
+    // 8. BALONCUK BÖLÜMLERİ (PROFİL, ANILAR, DJ)
+    // ==========================================
+    function renderProfileForms() {
+      document.getElementById('profileEditForms').innerHTML = appState.users.map((u, idx) => `
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <img src="${u.avatar}" class="w-11 h-11 rounded-full border-2 object-cover" style="border-color:${u.color}" />
+            <div class="flex-1">
+              <div class="text-[10px] font-bold uppercase text-rose-400">${u.role}</div>
+              <input id="edit-name-${idx}" type="text" value="${u.name}" class="w-full mt-1 bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white" />
+            </div>
+          </div>
+          <input id="edit-status-${idx}" type="text" value="${u.status}" class="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-slate-300" />
+          <input id="edit-avatar-${idx}" type="text" value="${u.avatar}" class="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-[10px] text-slate-400" />
+        </div>
+      `).join('');
+    }
+
+    function saveAllProfiles() {
+      appState.users.forEach((u, idx) => {
+        u.name = document.getElementById(`edit-name-${idx}`).value.trim() || u.name;
+        u.status = document.getElementById(`edit-status-${idx}`).value.trim() || u.status;
+        u.avatar = document.getElementById(`edit-avatar-${idx}`).value.trim() || u.avatar;
+      });
+      saveAndBroadcast();
+      showToast('Profiller kaydedildi! ✓');
+    }
+
+    function addMemoryItem() {
+      const img = document.getElementById('memoryImgUrl').value.trim();
+      const caption = document.getElementById('memoryCaption').value.trim();
+      if (!img) return;
+      appState.memories.unshift({ id: Date.now(), img, caption: caption || 'Güzel bir gün ❤️' });
+      document.getElementById('memoryImgUrl').value = '';
+      document.getElementById('memoryCaption').value = '';
+      saveAndBroadcast();
+    }
+
+    function renderMemories() {
+      const grid = document.getElementById('memoriesGrid');
+      if (appState.memories.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-500">Henüz anı eklenmedi. İlk fotoğrafı yukarıdan ekleyin!</div>`;
+        return;
+      }
+      grid.innerHTML = appState.memories.map(m => `
+        <div class="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
+          <img src="${m.img}" class="w-full h-28 object-cover" />
+          <p class="p-2 text-[11px] text-slate-200 truncate">${m.caption}</p>
+        </div>
+      `).join('');
+    }
+
+    function startSharedDj() {
+      const title = document.getElementById('djSongTitle').value.trim() || 'Ortak Şarkı';
+      const url = document.getElementById('djYoutubeUrl').value.trim();
+      if (!url) return;
+      appState.dj = { active: true, title, url };
+      saveAndBroadcast();
+    }
+
+    function stopSharedDj() {
+      appState.dj = { active: false, title: '', url: '' };
+      saveAndBroadcast();
+    }
+
+    function renderDj() {
+      const badge = document.getElementById('headerDjBadge');
+      const player = document.getElementById('djHiddenPlayer');
+      if (!appState.dj.active) {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+        player.innerHTML = '';
+        return;
+      }
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+      document.getElementById('headerDjTitle').textContent = appState.dj.title;
+      const parsed = parseVideoUrl(appState.dj.url);
+      if (parsed && player.dataset.loaded !== appState.dj.url) {
+        player.dataset.loaded = appState.dj.url;
+        player.innerHTML = `<iframe src="${parsed.src}" class="w-full h-44 border-0" allow="autoplay"></iframe>`;
+      }
+    }
+
+    // ==========================================
+    // BAŞLATMA
+    // ==========================================
+    function renderAll() {
+      const me = appState.users.find(u => u.id === currentUserId);
+      document.getElementById('activeUserLabel').textContent = me ? me.name : 'Profil Seç';
+      renderHomeCouples();
+      renderGame();
+      renderGroupChat();
+      renderCinemaScreen();
+      renderCinemaPillows();
+      renderCinemaMessages();
+      renderProfileForms();
+      renderMemories();
+      renderDj();
+      lucide.createIcons();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

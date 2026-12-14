@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: -webkit-fill-available;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #08080d;
+    color: #f8fafc;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"],
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Yüzen Kapsül Alt Navigasyon */
+.floating-pill-nav {
+  background: linear-gradient(180deg, rgba(24, 24, 34, 0.96) 0%, rgba(14, 14, 20, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+/* Orta Neon Halka Logo */
+.center-orb-btn {
+  background: radial-gradient(circle at 30% 25%, #2a1420 0%, #140d16 70%, #0a080d 100%);
+  border: 2.5px solid #f43f5e;
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.42), inset 0 0 14px rgba(244, 63, 94, 0.22);
+}
+
+/* Ambilight TV */
+.ambilight-glow {
+  box-shadow: 0 0 42px -8px rgba(244, 63, 94, 0.32), 0 0 72px -18px rgba(139, 92, 246, 0.22);
+}
+
+/* Yer Yastığı */
+.floor-pillow {
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.55);
+  border-radius: 20px 20px 26px 26px;
+}
+
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 4px, 0); }
+  40% { transform: translate3d(6px, -4px, 0); }
+  60% { transform: translate3d(-5px, -3px, 0); }
+  80% { transform: translate3d(5px, 3px, 0); }
+}
+
+.shake-active {
+  animation: screenShake 0.45s ease-in-out 2;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(0.75); opacity: 1; }
+  50% { transform: translateY(-95px) scale(1.22); opacity: 0.95; }
+  100% { transform: translateY(-195px) scale(0.9); opacity: 0; }
+}
+
+.floating-emoji {
+  position: absolute;
+  bottom: 65px;
+  animation: floatUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-active,
+  .floating-emoji {
+    animation: none !important;
+  }
+}

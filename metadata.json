@@ -1,0 +1,6 @@
+{
+  "name": "Dörtlü Love",
+  "description": "İki çift için özel oda: canlı dürtme, AI kıskançlık oyunu, grup sohbeti, ortak sinema odası, anı duvarı ve DJ müzik.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

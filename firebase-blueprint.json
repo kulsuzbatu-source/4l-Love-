@@ -1,0 +1,369 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "Shared 4-person private couples room holding PIN, couple scores, seat order, cinema video, shared DJ state, and active game state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the room creator",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomPin": {
+          "type": "string",
+          "description": "4-digit numeric room access PIN",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "couple1Score": {
+          "type": "integer",
+          "description": "Total points for couple 1"
+        },
+        "couple2Score": {
+          "type": "integer",
+          "description": "Total points for couple 2"
+        },
+        "seatOrder": {
+          "type": "array",
+          "description": "Ordered list of 4 profile IDs for cinema floor pillows"
+        },
+        "cinemaVideoUrl": {
+          "type": "string",
+          "description": "Shared cinema YouTube or video URL",
+          "maxLength": 500
+        },
+        "cinemaPlaying": {
+          "type": "boolean",
+          "description": "Whether the shared cinema video is currently playing"
+        },
+        "cinemaTime": {
+          "type": "number",
+          "description": "Synced playback timestamp in seconds"
+        },
+        "cinemaSyncAt": {
+          "type": "integer",
+          "description": "Epoch ms timestamp when cinema sync state was last updated"
+        },
+        "cinemaSyncBy": {
+          "type": "string",
+          "description": "Profile ID of user who triggered last playback sync",
+          "maxLength": 8
+        },
+        "cinemaSyncEventId": {
+          "type": "string",
+          "description": "Unique event id for playback sync updates",
+          "maxLength": 64
+        },
+        "djActive": {
+          "type": "boolean",
+          "description": "Whether shared DJ audio is playing"
+        },
+        "djTitle": {
+          "type": "string",
+          "description": "Title of shared DJ track",
+          "maxLength": 120
+        },
+        "djUrl": {
+          "type": "string",
+          "description": "YouTube URL of shared DJ track",
+          "maxLength": 500
+        },
+        "gameCategory": {
+          "type": "string",
+          "enum": ["jealousy", "embarrass", "deep"],
+          "description": "Active game question category"
+        },
+        "gameQuestion": {
+          "type": "string",
+          "description": "Current game prompt",
+          "maxLength": 500
+        },
+        "gameRevealed": {
+          "type": "boolean",
+          "description": "Whether answers for current round are revealed"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "ownerId",
+        "roomPin",
+        "couple1Score",
+        "couple2Score",
+        "seatOrder",
+        "cinemaVideoUrl",
+        "djActive",
+        "djTitle",
+        "djUrl",
+        "gameCategory",
+        "gameQuestion",
+        "gameRevealed",
+        "updatedAt"
+      ]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Authorized member entry for a room, gated by room PIN verification on join.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pinAttempt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "profileId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "pinAttempt", "profileId", "joinedAt"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "One of the 4 couple participant profiles inside a room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "couple": {
+          "type": "integer"
+        },
+        "partnerId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "role", "name", "status", "avatar", "color", "couple", "partnerId", "updatedAt"]
+    },
+    "GroupMessage": {
+      "title": "GroupMessage",
+      "description": "Message in the 4-person group chat.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "timeLabel": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "senderUid", "text", "timeLabel", "createdAt"]
+    },
+    "CinemaMessage": {
+      "title": "CinemaMessage",
+      "description": "Live cinema room message or private whisper between two profiles.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "whisperTo": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "senderUid", "whisperTo", "text", "createdAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "Shared photo memory card on the 4-person memory wall.",
+      "type": "object",
+      "properties": {
+        "img": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 750000
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["img", "caption", "authorUid", "createdAt"]
+    },
+    "GameAnswer": {
+      "title": "GameAnswer",
+      "description": "Locked answer and vote state for a single participant in the current game round.",
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "votedFor": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["profileId", "text", "ready", "votedFor", "authorUid", "updatedAt"]
+    },
+    "RoomEvent": {
+      "title": "RoomEvent",
+      "description": "Real-time nudge or floating cinema emoji event.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["nudge", "emoji"]
+        },
+        "fromProfileId": {
+          "type": "string",
+          "enum": ["u1", "u2", "u3", "u4"]
+        },
+        "targetProfileId": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "emoji": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "fromProfileId", "targetProfileId", "emoji", "authorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Shared 4-person private room state"
+    },
+    "/rooms/{roomId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Authorized room membership records gated by PIN verification"
+    },
+    "/rooms/{roomId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Four participant profiles in the room"
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/GroupMessage" },
+      "description": "Group chat messages"
+    },
+    "/rooms/{roomId}/cinemaMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/CinemaMessage" },
+      "description": "Cinema chat and private whispers"
+    },
+    "/rooms/{roomId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/Memory" },
+      "description": "Shared memories gallery items"
+    },
+    "/rooms/{roomId}/gameAnswers/{profileId}": {
+      "schema": { "$ref": "#/entities/GameAnswer" },
+      "description": "Locked game answers and votes per profile"
+    },
+    "/rooms/{roomId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/RoomEvent" },
+      "description": "Real-time nudges and floating cinema emojis"
+    }
+  }
+}

@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidProfileId(pid) {
+      return pid in ['u1', 'u2', 'u3', 'u4'];
+    }
+
+    function isRoomMember(roomId) {
+      return isVerified() && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+
+    function isRoomOwner(roomId) {
+      return isVerified() && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+        'ownerId', 'roomPin', 'couple1Score', 'couple2Score', 'seatOrder',
+        'cinemaVideoUrl', 'djActive', 'djTitle', 'djUrl',
+        'gameCategory', 'gameQuestion', 'gameRevealed', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'roomPin', 'couple1Score', 'couple2Score', 'seatOrder',
+        'cinemaVideoUrl', 'djActive', 'djTitle', 'djUrl',
+        'gameCategory', 'gameQuestion', 'gameRevealed', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.roomPin is string && data.roomPin.size() == 4 && data.roomPin.matches('^[0-9]{4}$')
+      && data.couple1Score is int && data.couple1Score >= 0 && data.couple1Score <= 1000000
+      && data.couple2Score is int && data.couple2Score >= 0 && data.couple2Score <= 1000000
+      && data.seatOrder is list && data.seatOrder.size() == 4
+      && data.seatOrder[0] is string && data.seatOrder.hasOnly(['u1', 'u2', 'u3', 'u4'])
+      && data.cinemaVideoUrl is string && data.cinemaVideoUrl.size() <= 500
+      && data.djActive is bool
+      && data.djTitle is string && data.djTitle.size() <= 120
+      && data.djUrl is string && data.djUrl.size() <= 500
+      && data.gameCategory in ['jealousy', 'embarrass', 'deep']
+      && data.gameQuestion is string && data.gameQuestion.size() >= 1 && data.gameQuestion.size() <= 500
+      && data.gameRevealed is bool
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomMember(data) {
+      return data.keys().hasAll(['uid', 'pinAttempt', 'profileId', 'joinedAt'])
+      && data.keys().hasOnly(['uid', 'pinAttempt', 'profileId', 'joinedAt'])
+      && isValidId(data.uid)
+      && data.pinAttempt is string && data.pinAttempt.size() == 4 && data.pinAttempt.matches('^[0-9]{4}$')
+      && isValidProfileId(data.profileId)
+      && data.joinedAt is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['id', 'role', 'name', 'status', 'avatar', 'color', 'couple', 'partnerId', 'updatedAt'])
+      && data.keys().hasOnly(['id', 'role', 'name', 'status', 'avatar', 'color', 'couple', 'partnerId', 'updatedAt'])
+      && isValidProfileId(data.id)
+      && data.role is string && data.role.size() >= 1 && data.role.size() <= 40
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+      && data.status is string && data.status.size() <= 80
+      && data.avatar is string && data.avatar.size() <= 500
+      && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9a-fA-F]{6}$')
+      && data.couple in [1, 2]
+      && isValidProfileId(data.partnerId)
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderUid', 'text', 'timeLabel', 'createdAt'])
+      && data.keys().hasOnly(['senderId', 'senderUid', 'text', 'timeLabel', 'createdAt'])
+      && isValidProfileId(data.senderId)
+      && isValidId(data.senderUid)
+      && data.senderUid == request.auth.uid
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+      && data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 16
+      && data.createdAt is timestamp;
+    }
+
+    function isValidCinemaMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderUid', 'whisperTo', 'text', 'createdAt'])
+      && data.keys().hasOnly(['senderId', 'senderUid', 'whisperTo', 'text', 'createdAt'])
+      && isValidProfileId(data.senderId)
+      && isValidId(data.senderUid)
+      && data.senderUid == request.auth.uid
+      && data.whisperTo is string && data.whisperTo.size() <= 8
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+      && data.createdAt is timestamp;
+    }
+
+    function isValidMemory(data) {
+      return data.keys().hasAll(['img', 'caption', 'authorUid', 'createdAt'])
+      && data.keys().hasOnly(['img', 'caption', 'authorUid', 'createdAt'])
+      && data.img is string && data.img.size() >= 1 && data.img.size() <= 500
+      && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 200
+      && isValidId(data.authorUid)
+      && data.authorUid == request.auth.uid
+      && data.createdAt is timestamp;
+    }
+
+    function isValidGameAnswer(data) {
+      return data.keys().hasAll(['profileId', 'text', 'ready', 'votedFor', 'authorUid', 'updatedAt'])
+      && data.keys().hasOnly(['profileId', 'text', 'ready', 'votedFor', 'authorUid', 'updatedAt'])
+      && isValidProfileId(data.profileId)
+      && data.text is string && data.text.size() <= 500
+      && data.ready is bool
+      && data.votedFor is string && data.votedFor.size() <= 8
+      && isValidId(data.authorUid)
+      && data.authorUid == request.auth.uid
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomEvent(data) {
+      return data.keys().hasAll(['type', 'fromProfileId', 'targetProfileId', 'emoji', 'authorUid', 'createdAt'])
+      && data.keys().hasOnly(['type', 'fromProfileId', 'targetProfileId', 'emoji', 'authorUid', 'createdAt'])
+      && data.type in ['nudge', 'emoji']
+      && isValidProfileId(data.fromProfileId)
+      && data.targetProfileId is string && data.targetProfileId.size() <= 8
+      && data.emoji is string && data.emoji.size() <= 8
+      && isValidId(data.authorUid)
+      && data.authorUid == request.auth.uid
+      && data.createdAt is timestamp;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId) && isRoomMember(roomId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+      allow update: if isValidId(roomId)
+        && isRoomMember(roomId)
+        && isValidRoom(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['couple1Score', 'couple2Score', 'gameCategory', 'gameQuestion', 'gameRevealed', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['seatOrder', 'cinemaVideoUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['djActive', 'djTitle', 'djUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['roomPin', 'updatedAt'])
+        );
+      allow delete: if isValidId(roomId) && isRoomOwner(roomId);
+
+      match /members/{memberUid} {
+        allow get: if isVerified() && isValidId(roomId) && isValidId(memberUid)
+          && (memberUid == request.auth.uid || isRoomOwner(roomId));
+        allow list: if false;
+        allow create: if isVerified()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && memberUid == request.auth.uid
+          && isValidRoomMember(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.roomPin == incoming().pinAttempt;
+        allow update: if isVerified()
+          && isValidId(roomId)
+          && isValidId(memberUid)
+          && memberUid == request.auth.uid
+          && isValidRoomMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().pinAttempt == existing().pinAttempt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['profileId']);
+        allow delete: if isVerified() && isValidId(roomId) && isValidId(memberUid)
+          && (memberUid == request.auth.uid || isRoomOwner(roomId));
+      }
+
+      match /profiles/{profileId} {
+        allow get: if isValidId(roomId) && isValidProfileId(profileId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidProfileId(profileId)
+          && isRoomMember(roomId)
+          && isValidProfile(incoming())
+          && incoming().id == profileId
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(roomId) && isValidProfileId(profileId)
+          && isRoomMember(roomId)
+          && isValidProfile(incoming())
+          && incoming().id == existing().id
+          && incoming().couple == existing().couple
+          && incoming().partnerId == existing().partnerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'status', 'avatar', 'role', 'color', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /messages/{messageId} {
+        allow get: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(messageId)
+          && isRoomMember(roomId)
+          && isValidGroupMessage(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(roomId) && isValidId(messageId)
+          && isRoomMember(roomId)
+          && (existing().senderUid == request.auth.uid || isRoomOwner(roomId));
+      }
+
+      match /cinemaMessages/{messageId} {
+        allow get: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(messageId)
+          && isRoomMember(roomId)
+          && isValidCinemaMessage(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(roomId) && isValidId(messageId)
+          && isRoomMember(roomId)
+          && (existing().senderUid == request.auth.uid || isRoomOwner(roomId));
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(roomId) && isValidId(memoryId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(memoryId)
+          && isRoomMember(roomId)
+          && isValidMemory(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(roomId) && isValidId(memoryId)
+          && isRoomMember(roomId)
+          && (existing().authorUid == request.auth.uid || isRoomOwner(roomId));
+      }
+
+      match /gameAnswers/{profileId} {
+        allow get: if isValidId(roomId) && isValidProfileId(profileId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidProfileId(profileId)
+          && isRoomMember(roomId)
+          && isValidGameAnswer(incoming())
+          && incoming().profileId == profileId
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(roomId) && isValidProfileId(profileId)
+          && isRoomMember(roomId)
+          && isValidGameAnswer(incoming())
+          && incoming().profileId == existing().profileId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'ready', 'votedFor', 'authorUid', 'updatedAt']);
+        allow delete: if isValidId(roomId) && isValidProfileId(profileId) && isRoomMember(roomId);
+      }
+
+      match /events/{eventId} {
+        allow get: if isValidId(roomId) && isValidId(eventId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(eventId)
+          && isRoomMember(roomId)
+          && isValidRoomEvent(incoming())
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
